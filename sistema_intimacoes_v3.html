@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a4a39">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Intimações 2Tab">
+<title>Intimações — 2º Tabelionato</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<!-- FIREBASE -->
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import{getDatabase,ref,set,onValue,update,push,remove}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+// ═══════════════════════════════════════════════
+// COLE AQUI SUA CONFIGURAÇÃO DO FIREBASE:
+const firebaseConfig={
+  apiKey:"COLE_AQUI_apiKey",
+  authDomain:"COLE_AQUI_authDomain",
+  databaseURL:"COLE_AQUI_databaseURL",
+  projectId:"COLE_AQUI_projectId",
+  storageBucket:"COLE_AQUI_storageBucket",
+  messagingSenderId:"COLE_AQUI_messagingSenderId",
+  appId:"COLE_AQUI_appId"
+};
+// ═══════════════════════════════════════════════
+try{
+  const app=initializeApp(firebaseConfig);
+  const db=getDatabase(app);
+  window._db=db;window._ref=ref;window._set=set;
+  window._onValue=onValue;window._update=update;
+  window._push=push;window._remove=remove;
+  window._fbReady=true;
+  if(window._onFbReady)window._onFbReady();
+}catch(e){console.warn("Firebase não configurado:",e);if(window._onFbReady)window._onFbReady(true);}
+</script>
+
+<style>
+:root{
+  --g:#1D9E75;--gd:#0f6e56;--gdp:#0a4a39;--gp:#e1f5ee;--gm:#9fe1cb;
+  --am:#ba7517;--ap:#faeeda;--rd:#a32d2d;--rp:#fcebeb;
+  --bp:#e6f1fb;--bt:#0c447c;
+  --bg:#f7f6f2;--sf:#fff;--br:rgba(0,0,0,.09);--brs:rgba(0,0,0,.16);
+  --t:#1a1a18;--t2:#5a5a55;--t3:#9a9a94;
+  --mono:'IBM Plex Mono',monospace;--sans:'DM Sans',sans-serif;
+  --r:10px;--rl:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--bg);color:var(--t);font-size:14px}
+/* HEADER */
+.hdr{background:var(--gdp);color:#fff;padding:0 16px;display:flex;align-items:center;gap:12px;height:52px;position:sticky;top:0;z-index:100;border-bottom:1px solid rgba(255,255,255,.08)}
+.hdr-logo{font-family:var(--mono);font-size:11px;color:var(--gm);white-space:nowrap}
+.hdr-title{font-size:14px;font-weight:600;flex:1}
+.hdr-badge{font-family:var(--mono);font-size:11px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:2px 9px;color:rgba(255,255,255,.75)}
+.sync{width:7px;height:7px;border-radius:50%;background:#666;transition:background .3s}
+.sync.on{background:var(--gm);box-shadow:0 0 5px var(--gm)}
+.sync.off{background:#e24b4a}
+/* NAV */
+.nav{background:var(--sf);border-bottom:1px solid var(--br);display:flex;padding:0 16px;overflow-x:auto;scrollbar-width:none;position:sticky;top:52px;z-index:99}
+.nav::-webkit-scrollbar{display:none}
+.ntab{padding:10px 14px;font-size:13px;font-weight:500;color:var(--t2);border:none;background:transparent;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;font-family:var(--sans)}
+.ntab.on{color:var(--gd);border-bottom-color:var(--g)}
+/* PAGE */
+.pg{display:none;padding:16px;max-width:1000px;margin:0 auto}
+.pg.on{display:block}
+/* METRICS */
+.mrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.mc{background:var(--sf);border:1px solid var(--br);border-radius:var(--r);padding:10px 12px}
+.mc-l{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;font-family:var(--mono);margin-bottom:2px}
+.mc-v{font-size:22px;font-weight:600;line-height:1.1}
+.v-g{color:var(--gd)}.v-r{color:var(--rd)}.v-a{color:var(--am)}
+/* PROG */
+.pcard{background:var(--sf);border:1px solid var(--br);border-radius:var(--r);padding:12px 14px;margin-bottom:12px}
+.ph{display:flex;justify-content:space-between;font-size:11px;color:var(--t2);margin-bottom:6px;font-family:var(--mono)}
+.bw{height:5px;background:var(--bg);border-radius:3px;overflow:hidden}
+.bf{height:100%;background:var(--g);border-radius:3px;transition:width .4s}
+/* CARD */
+.card{background:var(--sf);border:1px solid var(--br);border-radius:var(--rl);padding:16px 18px;margin-bottom:12px}
+.ct{font-size:14px;font-weight:600;margin-bottom:12px;color:var(--t)}
+/* FILTERS */
+.frow{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.fi{flex:1;min-width:140px;padding:6px 10px;font-size:13px;border-radius:var(--r);border:1px solid var(--brs);background:var(--sf);color:var(--t);font-family:var(--sans)}
+.fi:focus{outline:none;border-color:var(--g)}
+.fb{padding:5px 11px;font-size:12px;border-radius:20px;border:1px solid var(--brs);background:transparent;cursor:pointer;color:var(--t2);font-family:var(--sans);font-weight:500}
+.fb.on{background:var(--gdp);color:#fff;border-color:var(--gdp)}
+/* CLUSTER */
+.cl{margin-bottom:7px}
+.clh{display:flex;align-items:center;gap:9px;padding:8px 12px;background:var(--sf);border:1px solid var(--br);border-radius:var(--r) var(--r) 0 0;cursor:pointer;user-select:none}
+.cld{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.cln{font-size:13px;font-weight:600;flex:1}
+.clc{font-size:10px;font-family:var(--mono);color:var(--t3)}
+.clv{font-size:10px;color:var(--t3);transition:transform .2s}
+.cl.col .clv{transform:rotate(-90deg)}
+.clb{border:1px solid var(--br);border-top:none;border-radius:0 0 var(--r) var(--r);overflow:hidden}
+.cl.col .clb{display:none}
+/* STOP ROW */
+.sr{display:flex;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid var(--br);transition:background .1s}
+.sr:last-child{border-bottom:none}
+.sr:hover{background:#fafaf8}
+.sr.pausa{background:#f5f4f0;color:var(--t3);font-style:italic}
+.sn{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;font-family:var(--mono)}
+.nb{background:var(--gp);color:#085041}.nu{background:var(--bp);color:var(--bt)}
+.si{flex:1;min-width:0}
+.sl{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sm{font-size:10px;color:var(--t3);font-family:var(--mono);margin-top:1px}
+.sh{font-family:var(--mono);font-size:10px;color:var(--t3);width:38px;text-align:right;flex-shrink:0}
+.sa{display:flex;gap:4px;flex-shrink:0}
+/* BADGE */
+.bdg{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:20px;font-family:var(--mono)}
+.bok{background:#e0f0e0;color:#1a6b1a}.bne{background:var(--rp);color:var(--rd)}.bpe{background:var(--ap);color:var(--am)}
+/* BUTTONS */
+.btn{padding:4px 9px;font-size:11px;font-weight:500;border-radius:6px;border:1px solid var(--brs);background:transparent;cursor:pointer;color:var(--t);font-family:var(--sans);white-space:nowrap}
+.bok2{background:#e0f0e0;color:#1a6b1a;border-color:#a0d0a0}.bne2{background:var(--rp);color:var(--rd);border-color:#f7c1c1}.bun{background:var(--ap);color:var(--am);border-color:#fac775}
+.bp{padding:9px 16px;font-size:13px;background:var(--g);color:#fff;border:none;border-radius:var(--r);cursor:pointer;font-family:var(--sans);font-weight:500}
+.bp:hover{background:var(--gd)}
+.bo{padding:8px 14px;font-size:13px;background:transparent;color:var(--gd);border:1px solid var(--g);border-radius:var(--r);cursor:pointer;font-family:var(--sans)}
+.bo:hover{background:var(--gp)}
+/* MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--sf);border-radius:var(--rl);padding:22px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto}
+.modal-title{font-size:16px;font-weight:600;margin-bottom:14px}
+.form-group{margin-bottom:12px}
+.form-label{font-size:12px;font-weight:500;color:var(--t2);margin-bottom:4px;display:block}
+.form-input{width:100%;padding:8px 10px;font-size:13px;border-radius:var(--r);border:1px solid var(--brs);background:var(--sf);color:var(--t);font-family:var(--sans)}
+.form-input:focus{outline:none;border-color:var(--g)}
+select.form-input{cursor:pointer}
+.suggest-list{border:1px solid var(--brs);border-radius:var(--r);max-height:180px;overflow-y:auto;margin-top:4px}
+.suggest-item{padding:8px 10px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--br)}
+.suggest-item:last-child{border-bottom:none}
+.suggest-item:hover{background:var(--bg)}
+.suggest-zone{font-family:var(--mono);font-size:10px;color:var(--t3);margin-left:6px}
+/* INTIMAÇÃO CARD */
+.intim-card{border:1px solid var(--br);border-radius:var(--r);padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+.intim-info{flex:1;min-width:0}
+.intim-log{font-size:13px;font-weight:500}
+.intim-sub{font-size:11px;color:var(--t3);font-family:var(--mono)}
+/* MOTOBOY SCREEN */
+.mphone{max-width:360px;margin:0 auto;border:2px solid var(--brs);border-radius:22px;overflow:hidden;background:var(--sf)}
+.msbar{background:var(--gdp);color:rgba(255,255,255,.6);font-size:10px;font-family:var(--mono);padding:5px 14px;display:flex;justify-content:space-between}
+.mhdr{background:var(--gd);color:#fff;padding:12px 14px}
+.mhdr-d{font-size:11px;opacity:.7;font-family:var(--mono);margin-bottom:2px}
+.mhdr-n{font-size:16px;font-weight:600}
+.mhdr-p{font-size:11px;opacity:.8;margin-top:3px}
+.mbar{height:3px;background:rgba(255,255,255,.2)}
+.mbar-f{height:100%;background:var(--gm);transition:width .4s}
+.mbody{max-height:500px;overflow-y:auto}
+.mi{display:flex;align-items:center;gap:9px;padding:9px 12px;border-bottom:1px solid var(--br)}
+.mi:last-child{border-bottom:none}
+.mz{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.minfo{flex:1;min-width:0}
+.mn{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc2{font-size:10px;color:var(--t3);font-family:var(--mono)}
+/* INFO ROWS */
+.ir{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--br);font-size:13px}
+.ir:last-child{border-bottom:none}
+.il{color:var(--t2)}.iv{font-weight:500;text-align:right}
+/* STEP */
+.step{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--br)}
+.step:last-child{border-bottom:none}
+.sn2{width:26px;height:26px;border-radius:50%;background:var(--g);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0}
+.st{font-size:13px;font-weight:500;margin-bottom:2px}
+.ss{font-size:12px;color:var(--t2);line-height:1.5}
+/* TIPS */
+.tip{background:var(--gp);border:1px solid var(--gm);border-radius:var(--r);padding:10px 13px;font-size:12px;color:#085041;line-height:1.6;margin-top:10px}
+.warn{background:var(--ap);border:1px solid #fac775;border-radius:var(--r);padding:10px 13px;font-size:12px;color:#633806;line-height:1.6;margin-top:10px}
+/* TOAST */
+.toast{position:fixed;bottom:18px;right:18px;background:var(--gdp);color:#fff;padding:9px 16px;border-radius:var(--r);font-size:13px;font-weight:500;display:none;z-index:999;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+/* LOADING */
+.lov{position:fixed;inset:0;background:var(--gdp);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1000;color:#fff;gap:12px}
+.llo{font-family:var(--mono);font-size:16px;color:var(--gm)}
+.lsp{width:28px;height:28px;border:3px solid rgba(255,255,255,.2);border-top-color:var(--gm);border-radius:50%;animation:spin .8s linear infinite}
+.lt{font-size:12px;opacity:.7}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* HOJE BADGE */
+.today-badge{display:inline-block;font-size:10px;padding:1px 6px;border-radius:4px;background:#E6F1FB;color:#0C447C;font-family:var(--mono);margin-left:5px;vertical-align:middle}
+@media(max-width:600px){.hdr-logo{display:none}.pg{padding:10px}.sh{display:none}.mrow{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<div class="lov" id="lov">
+  <div class="llo">2º TAB//</div>
+  <div class="lsp"></div>
+  <div class="lt" id="lt">Conectando…</div>
+</div>
+
+<header class="hdr">
+  <span class="hdr-logo">2º TAB//</span>
+  <span class="hdr-title">Sistema de Intimações</span>
+  <span class="hdr-badge" id="hbadge">0 / 0</span>
+  <div class="sync" id="sdot"></div>
+</header>
+
+<nav class="nav">
+  <button class="ntab on" onclick="pg('rota')">Rota do dia</button>
+  <button class="ntab" onclick="pg('motoboy')">Motoboy</button>
+  <button class="ntab" onclick="pg('logradouros')">Base de logradouros</button>
+  <button class="ntab" onclick="pg('gps')">GPS / Guia</button>
+  <button class="ntab" onclick="pg('export')">Exportar</button>
+</nav>
+
+<!-- ════ ROTA DO DIA ════ -->
+<div id="pg-rota" class="pg on">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+    <div>
+      <span style="font-size:15px;font-weight:600" id="data-hoje"></span>
+      <span class="today-badge" id="dia-semana"></span>
+    </div>
+    <button class="bp" onclick="abrirModal()">+ Adicionar intimação</button>
+  </div>
+
+  <div class="mrow">
+    <div class="mc"><div class="mc-l">Hoje</div><div class="mc-v" id="m-hoje">0</div></div>
+    <div class="mc"><div class="mc-l">Entregues</div><div class="mc-v v-g" id="m-ok">0</div></div>
+    <div class="mc"><div class="mc-l">Não encontrado</div><div class="mc-v v-r" id="m-ne">0</div></div>
+    <div class="mc"><div class="mc-l">Pendentes</div><div class="mc-v v-a" id="m-pe">0</div></div>
+    <div class="mc"><div class="mc-l">Concluído</div><div class="mc-v" id="m-pct">0%</div></div>
+  </div>
+
+  <div class="pcard">
+    <div class="ph"><span>Progresso — 09:00 às 17:00 (1h almoço)</span><span id="prog-lbl">0 de 0</span></div>
+    <div class="bw"><div class="bf" id="pb" style="width:0%"></div></div>
+  </div>
+
+  <div id="rota-empty" style="text-align:center;padding:40px 20px;color:var(--t3)">
+    <div style="font-size:32px;margin-bottom:8px">📋</div>
+    <div style="font-size:14px;font-weight:500;margin-bottom:4px">Nenhuma intimação para hoje</div>
+    <div style="font-size:12px">Clique em "+ Adicionar intimação" para inserir os endereços do dia</div>
+  </div>
+  <div id="rota-list" style="display:none"></div>
+</div>
+
+<!-- ════ MOTOBOY ════ -->
+<div id="pg-motoboy" class="pg">
+  <div class="mphone">
+    <div class="msbar"><span id="mclock">--:--</span><span>GPS ativo</span><span>🔋</span></div>
+    <div class="mhdr">
+      <div class="mhdr-d" id="mhdr-data">—</div>
+      <div class="mhdr-n">Motoboy — Rota de hoje</div>
+      <div class="mhdr-p" id="mhdr-prog">Nenhuma intimação</div>
+    </div>
+    <div class="mbar"><div class="mbar-f" id="mbar" style="width:0%"></div></div>
+    <div class="mbody" id="mbody"><div style="padding:20px;text-align:center;color:var(--t3);font-size:13px">Nenhuma intimação para hoje</div></div>
+  </div>
+</div>
+
+<!-- ════ BASE DE LOGRADOUROS ════ -->
+<div id="pg-logradouros" class="pg">
+  <div class="card">
+    <div class="ct">Base completa — 216 logradouros (Zonas B e U)</div>
+    <div class="frow">
+      <input class="fi" type="text" placeholder="Buscar logradouro ou CEP…" oninput="filtrarBase(this.value)">
+      <button class="fb on" data-bz="todos" onclick="setBZ('todos',this)">Todas</button>
+      <button class="fb" data-bz="B" onclick="setBZ('B',this)">Zona B</button>
+      <button class="fb" data-bz="U" onclick="setBZ('U',this)">Zona U</button>
+    </div>
+    <div style="font-size:11px;color:var(--t3);font-family:var(--mono);margin-bottom:8px" id="base-count"></div>
+    <div style="max-height:500px;overflow-y:auto">
+      <table style="width:100%;border-collapse:collapse;font-size:12px" id="base-tbl">
+        <thead><tr style="border-bottom:1px solid var(--brs)">
+          <th style="text-align:left;padding:6px 8px;color:var(--t2);font-weight:500">Logradouro</th>
+          <th style="text-align:left;padding:6px 8px;color:var(--t2);font-weight:500;width:90px">CEP</th>
+          <th style="text-align:center;padding:6px 8px;color:var(--t2);font-weight:500;width:50px">Zona</th>
+          <th style="text-align:left;padding:6px 8px;color:var(--t2);font-weight:500">Numeração</th>
+          <th style="text-align:center;padding:6px 8px;color:var(--t2);font-weight:500;width:60px">Bairro</th>
+        </tr></thead>
+        <tbody id="base-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ════ GPS / GUIA ════ -->
+<div id="pg-gps" class="pg">
+  <div class="card">
+    <div class="ct">Como usar o sistema — passo a passo diário</div>
+    <div class="step"><div class="sn2">1</div><div><div class="st">De manhã: adicionar as intimações do dia</div><div class="ss">O supervisor abre a aba "Rota do dia" e clica em "+ Adicionar intimação". Digita o nome do intimado, endereço e o sistema sugere automaticamente o logradouro da base. Confirma e a intimação entra na rota.</div></div></div>
+    <div class="step"><div class="sn2">2</div><div><div class="st">O sistema monta a rota automaticamente</div><div class="ss">As intimações são ordenadas geograficamente por bairro (09:00–12:00 zona B, 13:00–17:00 zona U), com horário estimado por parada. Almoço de 12:00 a 13:00 já descontado.</div></div></div>
+    <div class="step"><div class="sn2">3</div><div><div class="st">Motoboy compartilha localização</div><div class="ss">WhatsApp: + → Localização → Compartilhar em tempo real (até 8 h). Envia o link para o grupo dos supervisores. O supervisor vê o ponto ao vivo.</div></div></div>
+    <div class="step"><div class="sn2">4</div><div><div class="st">Motoboy marca cada entrega na aba "Motoboy"</div><div class="ss">Botão OK = Entregue, N/E = Não encontrado. O status sobe para o Firebase e aparece para todos os supervisores em tempo real.</div></div></div>
+    <div class="step"><div class="sn2">5</div><div><div class="st">Final do dia: exportar relatório</div><div class="ss">Aba "Exportar" → Baixar CSV ou gerar relatório de texto com totais por status. Os dados ficam salvos no Firebase para consulta futura.</div></div></div>
+  </div>
+  <div class="card">
+    <div class="ct">Configurar Firebase (banco de dados online)</div>
+    <div class="warn">⚠️ Substitua os valores COLE_AQUI_… no topo deste HTML pelas credenciais do seu projeto Firebase.</div>
+    <div class="step" style="margin-top:10px"><div class="sn2" style="font-size:11px">FB</div><div><div class="st">firebase.google.com → Add project → "intimacoes-2tab"</div><div class="ss">Build → Realtime Database → Create database → us-central1 → test mode.<br>Project settings → engrenagem → aba General → &lt;/&gt; → copie o firebaseConfig.</div></div></div>
+    <div class="step"><div class="sn2" style="font-size:11px">GH</div><div><div class="st">github.com → New repository → "intimacoes" → Public</div><div class="ss">Faça upload deste HTML → Settings → Pages → Branch main → Save.<br>URL: <code style="font-family:var(--mono);font-size:11px">https://SEU_USUARIO.github.io/intimacoes/</code></div></div></div>
+    <div class="tip">✅ Com Firebase + GitHub Pages: qualquer pessoa com o link acessa e os dados sincronizam em tempo real entre supervisor e motoboy.</div>
+  </div>
+</div>
+
+<!-- ════ EXPORTAR ════ -->
+<div id="pg-export" class="pg">
+  <div class="card">
+    <div class="ct">Exportar dados</div>
+    <p style="font-size:13px;color:var(--t2);margin-bottom:14px">Exporta as intimações de hoje com status atual — abre direto no Excel.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="bp" onclick="exportCSV()">Baixar CSV</button>
+      <button class="bo" onclick="gerarRel()">Relatório de texto</button>
+    </div>
+  </div>
+  <div class="card" id="rel-box" style="display:none">
+    <div class="ct">Relatório do dia</div>
+    <pre id="rel-txt" style="font-family:var(--mono);font-size:12px;white-space:pre-wrap;color:var(--t2);line-height:1.7"></pre>
+  </div>
+</div>
+
+<!-- ════ MODAL ADICIONAR INTIMAÇÃO ════ -->
+<div class="modal-bg" id="modal" style="display:none" onclick="if(event.target===this)fecharModal()">
+  <div class="modal">
+    <div class="modal-title">Adicionar intimação</div>
+    <div class="form-group">
+      <label class="form-label">Nome do intimado *</label>
+      <input class="form-input" id="f-nome" type="text" placeholder="Ex: João da Silva">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Logradouro *</label>
+      <input class="form-input" id="f-log" type="text" placeholder="Digite para buscar…" oninput="buscarLog(this.value)" autocomplete="off">
+      <div class="suggest-list" id="suggest" style="display:none"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Número / Complemento</label>
+      <input class="form-input" id="f-num" type="text" placeholder="Ex: 342, Apto 5">
+    </div>
+    <div class="form-group">
+      <label class="form-label">CPF / Processo (opcional)</label>
+      <input class="form-input" id="f-proc" type="text" placeholder="Ex: 0012345-67.2025.8.21.0001">
+    </div>
+    <div id="log-selecionado" style="display:none;background:var(--gp);border-radius:var(--r);padding:9px 12px;font-size:12px;margin-bottom:10px;color:#085041">
+      <strong id="ls-log"></strong> — <span id="ls-info"></span>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+      <button class="bo" onclick="fecharModal()">Cancelar</button>
+      <button class="bp" onclick="adicionarIntimacao()">Adicionar à rota</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════
+// BASE DE LOGRADOUROS (216 itens)
+// ═══════════════════════════════
+const BASE=[{"id":1,"sys_id":"1256","cep":"90010-440","logradouro":"PQMAURICIO S SOBRINHO","zona":"B","numeracao":"","cluster":"01_centro","cluster_order":1,"hora_prevista":"09:00","dia":1},{"id":2,"sys_id":"6887","cep":"90030-002","logradouro":"VOLUNTARIOS DA PATRIA","zona":"B","numeracao":"B B (665-2395)","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:02","dia":1},{"id":3,"sys_id":"6882","cep":"90030-030","logradouro":"CONCEIGAO","zona":"B","numeracao":"B B (1-999999)","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:04","dia":1},{"id":4,"sys_id":"6883","cep":"90030-142","logradouro":"ALBERTO BINS","zona":"B","numeracao":"B B (661-999999)","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:07","dia":1},{"id":5,"sys_id":"6896","cep":"90035-000","logradouro":"RAMIRO BARCELOS","zona":"B","numeracao":"B B (1-1400)","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:09","dia":1},{"id":6,"sys_id":"6921","cep":"90035-001","logradouro":"FREDERICO LINCK","zona":"B","numeracao":"B B (1-1000)","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:11","dia":1},{"id":7,"sys_id":"7168","cep":"90035-002","logradouro":"COMENDADOR ALVARO GUASPARI","zona":"B","numeracao":"B B (1-999999)","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:14","dia":1},{"id":8,"sys_id":"1290","cep":"90035-010","logradouro":"FREDERICO LINCK","zona":"B","numeracao":"B |","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:16","dia":1},{"id":9,"sys_id":"1292","cep":"90035-030","logradouro":"BARROS CASSAL","zona":"B","numeracao":"B (0-416), D (417-999999)","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:19","dia":1},{"id":10,"sys_id":"6884","cep":"90035-030","logradouro":"BARROS CASSAL","zona":"B","numeracao":"B B (1-2000)","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:21","dia":1},{"id":11,"sys_id":"6890","cep":"90035-040","logradouro":"ESTACAO RODOVIARIA","zona":"B","numeracao":"B B (1-500)","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:23","dia":1},{"id":12,"sys_id":"1294","cep":"90035-040","logradouro":"ESTACAO RODOVIARIALJ","zona":"B","numeracao":"B |","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:26","dia":1},{"id":13,"sys_id":"1293","cep":"90035-040","logradouro":"LG VESPASIANO J VEPPO","zona":"B","numeracao":"B |","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:28","dia":1},{"id":14,"sys_id":"6891","cep":"90035-040","logradouro":"VESPASIANO J VEPPO","zona":"B","numeracao":"B B (1-500)","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:31","dia":1},{"id":15,"sys_id":"6888","cep":"90035-050","logradouro":"GARIBALDI","zona":"B","numeracao":"B B (1-1000)","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:33","dia":1},{"id":16,"sys_id":"153","cep":"90035-052","logradouro":"GARIBALDI D","zona":"B","numeracao":"B (1-1000), D (1001-999999)","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:35","dia":1},{"id":17,"sys_id":"6919","cep":"90035-074","logradouro":"INDEPENDENCIA","zona":"B","numeracao":"B B (201-2000)","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:38","dia":1},{"id":18,"sys_id":"6924","cep":"90035-080","logradouro":"DOM SEBASTIAO","zona":"B","numeracao":"B B (1-500)","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:40","dia":1},{"id":19,"sys_id":"1296","cep":"90035-080","logradouro":"PCADOM SEBASTIAO","zona":"B","numeracao":"B |","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:43","dia":1},{"id":20,"sys_id":"1301","cep":"90035-140","logradouro":"FELIPE CAMARAO","zona":"B","numeracao":"B (0-100), D (101-1000), D (1001-999999)","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:45","dia":1},{"id":21,"sys_id":"6922","cep":"90035-140","logradouro":"FELIPE CAMARAO","zona":"B","numeracao":"B B (1-1800)","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:47","dia":1},{"id":22,"sys_id":"1302","cep":"90035-150","logradouro":"ANDRE PUENTE","zona":"B","numeracao":"","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:50","dia":1},{"id":23,"sys_id":"6918","cep":"90035-150","logradouro":"ANDRE PUENTE","zona":"B","numeracao":"B B (1-1800)","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:52","dia":1},{"id":24,"sys_id":"1303","cep":"90035-160","logradouro":"BENJAMIN FLORES","zona":"B","numeracao":"","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:55","dia":1},{"id":25,"sys_id":"6917","cep":"90035-160","logradouro":"BENJAMIN FLORES","zona":"B","numeracao":"B B (1-1500)","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:57","dia":1},{"id":26,"sys_id":"1304","cep":"90035-170","logradouro":"GONCALO DE CARVALHO","zona":"B","numeracao":"B B","cluster":"02_floresta","cluster_order":2,"hora_prevista":"09:59","dia":1},{"id":27,"sys_id":"6916","cep":"90035-170","logradouro":"GONCALO DE CARVALHO","zona":"B","numeracao":"B B (1-1800) |","cluster":"02_floresta","cluster_order":2,"hora_prevista":"10:02","dia":1},{"id":28,"sys_id":"6915","cep":"90035-180","logradouro":"PINHEIRO MACHADO","zona":"B","numeracao":"B B (1-1500)","cluster":"02_floresta","cluster_order":2,"hora_prevista":"10:04","dia":1},{"id":29,"sys_id":"1305","cep":"90035-180","logradouro":"RUA PINHEIRO MACHADO","zona":"B","numeracao":"B |","cluster":"02_floresta","cluster_order":2,"hora_prevista":"10:07","dia":1},{"id":30,"sys_id":"1324","cep":"90040-192","logradouro":"LG TEODORO HERZL","zona":"B","numeracao":"","cluster":"03_floresta_ind","cluster_order":3,"hora_prevista":"10:09","dia":1},{"id":31,"sys_id":"1505","cep":"90220-002","logradouro":"ALM BARROSO","zona":"B","numeracao":"","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"10:11","dia":1},{"id":32,"sys_id":"6886","cep":"90220-007","logradouro":"FARRAPOS","zona":"B","numeracao":"B B (1-1900)","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"10:14","dia":1},{"id":33,"sys_id":"12","cep":"90220-010","logradouro":"STOANTONIO","zona":"B","numeracao":"B (0-505), D (506-999999) |","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"10:16","dia":1},{"id":34,"sys_id":"7004","cep":"90220-011","logradouro":"SANTOANTONIO D","zona":"B","numeracao":"B (1-500), D (501-999999)","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"10:19","dia":1},{"id":35,"sys_id":"6907","cep":"90220-021","logradouro":"ALMIRANTE BARROSO","zona":"B","numeracao":"B B (1-2000)","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"10:21","dia":1},{"id":36,"sys_id":"1507","cep":"90220-040","logradouro":"ALVARO CHAVES","zona":"B","numeracao":"","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"10:23","dia":1},{"id":37,"sys_id":"6908","cep":"90220-040","logradouro":"ALVARO CHAVES","zona":"B","numeracao":"B B (1-2000)","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"10:26","dia":1},{"id":38,"sys_id":"1509","cep":"90220-060","logradouro":"CANCIO GOMES","zona":"B","numeracao":"","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"10:28","dia":1},{"id":39,"sys_id":"6905","cep":"90220-060","logradouro":"CANCIO MGOMES","zona":"B","numeracao":"B B (1-2000) |","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"10:31","dia":1},{"id":40,"sys_id":"6904","cep":"90220-070","logradouro":"DANTE SANTORO","zona":"B","numeracao":"B B (1-500)","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"10:33","dia":1},{"id":41,"sys_id":"1510","cep":"90220-070","logradouro":"PCADANTE SANTORO","zona":"B","numeracao":"B |","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"10:35","dia":1},{"id":42,"sys_id":"1511","cep":"90220-080","logradouro":"EMANCIPACAO","zona":"B","numeracao":"","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"10:38","dia":1},{"id":43,"sys_id":"6910","cep":"90220-080","logradouro":"EMANCIPACAO","zona":"B","numeracao":"B B (1-2000)","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"10:40","dia":1},{"id":44,"sys_id":"1512","cep":"90220-099","logradouro":"LEOPOLDO FROES","zona":"B","numeracao":"","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"10:43","dia":1},{"id":45,"sys_id":"6902","cep":"90220-099","logradouro":"LEOPOLDO FROES","zona":"B","numeracao":"B B (1-2000)","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"10:45","dia":1},{"id":46,"sys_id":"6901","cep":"90220-100","logradouro":"PARAIBA","zona":"B","numeracao":"B B (1-999999) |","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"10:47","dia":1},{"id":47,"sys_id":"1514","cep":"90220-110","logradouro":"PELOTAS","zona":"B","numeracao":"","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"10:50","dia":1},{"id":48,"sys_id":"6895","cep":"90220-110","logradouro":"PELOTAS","zona":"B","numeracao":"B B (1-2000)","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"10:52","dia":1},{"id":49,"sys_id":"6894","cep":"90220-120","logradouro":"SAO CARLOS","zona":"B","numeracao":"B B (1-2000) |","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"10:55","dia":1},{"id":50,"sys_id":"6899","cep":"90220-140","logradouro":"BARTOLOMEU GUSMAO","zona":"B","numeracao":"B B (1-1000)","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"10:57","dia":1},{"id":51,"sys_id":"1516","cep":"90220-140","logradouro":"PCABARTOLOMEU GUSMAO","zona":"B","numeracao":"","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"10:59","dia":1},{"id":52,"sys_id":"6898","cep":"90220-150","logradouro":"COMENDADOR AZEVEDO","zona":"B","numeracao":"B B (1-2000)","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"11:02","dia":1},{"id":53,"sys_id":"1517","cep":"90220-150","logradouro":"RUACOM AZEVEDO","zona":"B","numeracao":"","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"11:04","dia":1},{"id":54,"sys_id":"1518","cep":"90220-160","logradouro":"GASPAR MARTINS","zona":"B","numeracao":"","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"11:07","dia":1},{"id":55,"sys_id":"6897","cep":"90220-160","logradouro":"GASPAR MARTINS","zona":"B","numeracao":"B B (1-2000)","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"11:09","dia":1},{"id":56,"sys_id":"1519","cep":"90220-170","logradouro":"HOFFMANN","zona":"B","numeracao":"","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"11:11","dia":1},{"id":57,"sys_id":"6900","cep":"90220-170","logradouro":"HOFFMANN","zona":"B","numeracao":"B B (1-2000)","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"11:14","dia":1},{"id":58,"sys_id":"1520","cep":"90220-180","logradouro":"COM CORUJA","zona":"B","numeracao":"B |","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"11:16","dia":1},{"id":59,"sys_id":"6893","cep":"90220-180","logradouro":"COMENDADOR CORUJA","zona":"B","numeracao":"B B (1-1000)","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"11:19","dia":1},{"id":60,"sys_id":"1521","cep":"90220-199","logradouro":"ERNESTO ALVES","zona":"B","numeracao":"","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"11:21","dia":1},{"id":61,"sys_id":"6892","cep":"90220-199","logradouro":"ERNESTO ALVES","zona":"B","numeracao":"B B (1-2000)","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"11:23","dia":1},{"id":62,"sys_id":"6909","cep":"90220-220","logradouro":"SANTARITA","zona":"B","numeracao":"B B (1-2000)","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"11:26","dia":1},{"id":63,"sys_id":"1523","cep":"90220-220","logradouro":"STARITA","zona":"B","numeracao":"B (0-171), F (172-999999)","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"11:28","dia":1},{"id":64,"sys_id":"6906","cep":"90230-240","logradouro":"SANTOS DUMONT","zona":"B","numeracao":"B B (1-800)","cluster":"04_farrapos","cluster_order":4,"hora_prevista":"11:31","dia":1},{"id":65,"sys_id":"6885","cep":"90560-000","logradouro":"CRISTOVAO COLOMBO","zona":"B","numeracao":"B B (1-1650)","cluster":"05_navegantes","cluster_order":5,"hora_prevista":"11:33","dia":1},{"id":66,"sys_id":"1974","cep":"90560-010","logradouro":"DR VALE","zona":"B","numeracao":"B (0-379), U (380-999999) |","cluster":"05_navegantes","cluster_order":5,"hora_prevista":"11:35","dia":1},{"id":67,"sys_id":"6913","cep":"90560-010","logradouro":"DR VALE","zona":"B","numeracao":"B B (1-1000)","cluster":"05_navegantes","cluster_order":5,"hora_prevista":"11:38","dia":1},{"id":68,"sys_id":"1975","cep":"90560-020","logradouro":"GEN NETO","zona":"B","numeracao":"B |","cluster":"05_navegantes","cluster_order":5,"hora_prevista":"11:40","dia":1},{"id":69,"sys_id":"6911","cep":"90560-020","logradouro":"GENERAL NETO","zona":"B","numeracao":"B B (1-2000)","cluster":"05_navegantes","cluster_order":5,"hora_prevista":"11:43","dia":1},{"id":70,"sys_id":"1976","cep":"90560-030","logradouro":"TIRADENTES","zona":"B","numeracao":"B |","cluster":"05_navegantes","cluster_order":5,"hora_prevista":"11:45","dia":1},{"id":71,"sys_id":"6914","cep":"90560-030","logradouro":"TIRADENTES","zona":"B","numeracao":"B B (1-1000)","cluster":"05_navegantes","cluster_order":5,"hora_prevista":"11:47","dia":1},{"id":72,"sys_id":"1756","cep":"90440-060","logradouro":"PCAARLINDO PASQUALINI","zona":"U","numeracao":"","cluster":"06_petropolis","cluster_order":6,"hora_prevista":"11:50","dia":1},{"id":73,"sys_id":"1757","cep":"90440-070","logradouro":"PCAATOS D FERREIRA","zona":"B","numeracao":"","cluster":"06_petropolis","cluster_order":6,"hora_prevista":"11:52","dia":1},{"id":74,"sys_id":"32","cep":"90420-000","logradouro":"CASEMIRO DE ABREU","zona":"U","numeracao":"U (0-800), P (801-999999)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"11:55","dia":1},{"id":75,"sys_id":"1719","cep":"90420-002","logradouro":"PROF ALVARO ALVIM","zona":"U","numeracao":"","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"11:57","dia":1},{"id":76,"sys_id":"1718","cep":"90420-010","logradouro":"ALMABREU","zona":"U","numeracao":"","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"11:59","dia":1},{"id":77,"sys_id":"6737","cep":"90420-020","logradouro":"ALVARO ALVIM","zona":"U","numeracao":"U U (1-3000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:00","dia":1},{"id":78,"sys_id":"6735","cep":"90420-030","logradouro":"DUPLAN","zona":"U","numeracao":"U U (1-3000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:02","dia":1},{"id":79,"sys_id":"1720","cep":"90420-030","logradouro":"PROF DUPLAN","zona":"U","numeracao":"","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:04","dia":1},{"id":80,"sys_id":"1721","cep":"90420-040","logradouro":"STACECILIA","zona":"U","numeracao":"","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:07","dia":1},{"id":81,"sys_id":"6745","cep":"90420-070","logradouro":"ILDO MENEGHETTI","zona":"U","numeracao":"U U (1-1000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:09","dia":1},{"id":82,"sys_id":"1066","cep":"90420-070","logradouro":"VIADUTO ILDO MENEGHETTI","zona":"U","numeracao":"U D |","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:11","dia":1},{"id":83,"sys_id":"1723","cep":"90420-090","logradouro":"LIBERDADE","zona":"U","numeracao":"U (0-352), P (353-999999) |","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:14","dia":1},{"id":84,"sys_id":"1724","cep":"90420-100","logradouro":"PARAGUAI","zona":"U","numeracao":"","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:16","dia":1},{"id":85,"sys_id":"6746","cep":"90420-100","logradouro":"PARAGUAI","zona":"U","numeracao":"U U (1-2000) |","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:19","dia":1},{"id":86,"sys_id":"1725","cep":"90420-105","logradouro":"CARMEM SOUZA SANTOS","zona":"U","numeracao":"U U","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:21","dia":1},{"id":87,"sys_id":"6747","cep":"90420-105","logradouro":"CARMEM SOUZA SANTOS","zona":"U","numeracao":"U U (1-2000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:23","dia":1},{"id":88,"sys_id":"1014","cep":"90420-121","logradouro":"CABRAL","zona":"U","numeracao":"U U (1-571) |","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:26","dia":1},{"id":89,"sys_id":"1726","cep":"90420-130","logradouro":"CESAR LOMBROSO","zona":"U","numeracao":"","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:28","dia":1},{"id":90,"sys_id":"6744","cep":"90420-130","logradouro":"CESAR LOMBROSO","zona":"U","numeracao":"U U (1-3000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:31","dia":1},{"id":91,"sys_id":"1727","cep":"90420-140","logradouro":"FRANCISCO FERRER","zona":"U","numeracao":"U |","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:33","dia":1},{"id":92,"sys_id":"6743","cep":"90420-140","logradouro":"FRANCISCO FERRER","zona":"U","numeracao":"U U (1-3000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:35","dia":1},{"id":93,"sys_id":"1728","cep":"90420-150","logradouro":"GIORDANO BRUNO","zona":"U","numeracao":"","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:38","dia":1},{"id":94,"sys_id":"6742","cep":"90420-150","logradouro":"GIORDANO BRUNO","zona":"U","numeracao":"U U (1-3000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:40","dia":1},{"id":95,"sys_id":"1729","cep":"90420-160","logradouro":"PAULINO TEIXEIRA","zona":"U","numeracao":"","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:43","dia":1},{"id":96,"sys_id":"6738","cep":"90420-160","logradouro":"PAULINO TEIXEIRA","zona":"U","numeracao":"U U (1-3000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:45","dia":1},{"id":97,"sys_id":"1731","cep":"90420-180","logradouro":"DONALEONOR","zona":"U","numeracao":"U |","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:47","dia":1},{"id":98,"sys_id":"6736","cep":"90420-180","logradouro":"DONALEONOR","zona":"U","numeracao":"U U (1-3000) |","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:50","dia":1},{"id":99,"sys_id":"6732","cep":"90420-190","logradouro":"VIEIRAPIRES","zona":"U","numeracao":"U U (1-2000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:52","dia":1},{"id":100,"sys_id":"1732","cep":"90420-199","logradouro":"TV DES VIEIRA PIRES","zona":"U","numeracao":"U |","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:55","dia":1},{"id":101,"sys_id":"1733","cep":"90420-200","logradouro":"DOMINGOS J ALMEIDA","zona":"U","numeracao":"U |","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:57","dia":1},{"id":102,"sys_id":"6733","cep":"90420-200","logradouro":"DOMINGOS JOSE ALMEIDA","zona":"U","numeracao":"U U (1-3000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"13:59","dia":1},{"id":103,"sys_id":"1736","cep":"90420-230","logradouro":"JUVENAL MULLER","zona":"U","numeracao":"","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:02","dia":1},{"id":104,"sys_id":"6734","cep":"90420-230","logradouro":"JUVENAL MULLER","zona":"U","numeracao":"U U (1-2000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:04","dia":1},{"id":105,"sys_id":"6759","cep":"90430-010","logradouro":"FLORENCIO YGARTUA","zona":"U","numeracao":"U U (1-999999)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:07","dia":1},{"id":106,"sys_id":"6758","cep":"90430-020","logradouro":"CHAMPS ELISE","zona":"U","numeracao":"U U (1-1000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:09","dia":1},{"id":107,"sys_id":"6920","cep":"90430-020","logradouro":"JULIO DE CASTILHOS","zona":"B","numeracao":"B B (1-500)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:11","dia":1},{"id":108,"sys_id":"1739","cep":"90430-020","logradouro":"PCAJULIO DE CASTILHOS","zona":"B","numeracao":"B |","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:14","dia":1},{"id":109,"sys_id":"6757","cep":"90430-030","logradouro":"CAMINHA","zona":"U","numeracao":"U U (1-3000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:16","dia":1},{"id":110,"sys_id":"1740","cep":"90430-030","logradouro":"COM CAMINHA","zona":"U","numeracao":"U |","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:19","dia":1},{"id":111,"sys_id":"6772","cep":"90430-040","logradouro":"MONTAURI","zona":"U","numeracao":"U U (1-2000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:21","dia":1},{"id":112,"sys_id":"1741","cep":"90430-040","logradouro":"PCAMONTAURI","zona":"U","numeracao":"","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:23","dia":1},{"id":113,"sys_id":"6773","cep":"90430-050","logradouro":"QUINTAAVENIDA CENTER","zona":"U","numeracao":"U U (1-1000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:26","dia":1},{"id":114,"sys_id":"91","cep":"90430-060","logradouro":"MIGUEL TOSTES","zona":"U","numeracao":"U U","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:28","dia":1},{"id":115,"sys_id":"6741","cep":"90430-060","logradouro":"MIGUEL TOSTES","zona":"U","numeracao":"U U (1-3000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:31","dia":1},{"id":116,"sys_id":"6754","cep":"90430-070","logradouro":"CAIXEIROS VIAJANTES","zona":"U","numeracao":"U U (1-1000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:33","dia":1},{"id":117,"sys_id":"1742","cep":"90430-070","logradouro":"LG CAIXEIROS VIAJANTES","zona":"U","numeracao":"U |","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:35","dia":1},{"id":118,"sys_id":"1743","cep":"90430-080","logradouro":"AURELIO BITTENCOURT","zona":"U","numeracao":"U |","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:38","dia":1},{"id":119,"sys_id":"6752","cep":"90430-080","logradouro":"AURELIO BITTENCOURT","zona":"U","numeracao":"U U (1-3000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:40","dia":1},{"id":120,"sys_id":"1744","cep":"90430-090","logradouro":"DONALAURA","zona":"U","numeracao":"U (0-800), P (801-999999)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:43","dia":1},{"id":121,"sys_id":"1745","cep":"90430-100","logradouro":"AV GOETHE","zona":"U","numeracao":"U |","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:45","dia":1},{"id":122,"sys_id":"6748","cep":"90430-100","logradouro":"GOETHE","zona":"U","numeracao":"U U (1-3000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:47","dia":1},{"id":123,"sys_id":"6755","cep":"90430-110","logradouro":"MOINHOS DE VENTO","zona":"U","numeracao":"U U (1-2000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:50","dia":1},{"id":124,"sys_id":"1746","cep":"90430-110","logradouro":"PQ MOINHOS DE VENTO","zona":"U","numeracao":"","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:52","dia":1},{"id":125,"sys_id":"1747","cep":"90430-120","logradouro":"PE SCHOELER","zona":"U","numeracao":"U |","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:55","dia":1},{"id":126,"sys_id":"6753","cep":"90430-120","logradouro":"SCHOELER","zona":"U","numeracao":"U U (1-2000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:57","dia":1},{"id":127,"sys_id":"1748","cep":"90430-140","logradouro":"PEDRO WEINGARTNER","zona":"U","numeracao":"U |","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"14:59","dia":1},{"id":128,"sys_id":"6751","cep":"90430-140","logradouro":"PEDRO WEINGARTNER","zona":"U","numeracao":"U U (1-3000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"15:02","dia":1},{"id":129,"sys_id":"1749","cep":"90430-150","logradouro":"SCHILLER","zona":"U","numeracao":"","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"15:04","dia":1},{"id":130,"sys_id":"6749","cep":"90430-150","logradouro":"SCHILLER","zona":"U","numeracao":"U U (1-2000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"15:07","dia":1},{"id":131,"sys_id":"1750","cep":"90430-160","logradouro":"VITOR MEIRELES","zona":"U","numeracao":"U |","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"15:09","dia":1},{"id":132,"sys_id":"6750","cep":"90430-160","logradouro":"VITOR MEIRELES","zona":"U","numeracao":"U U (1-3000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"15:11","dia":1},{"id":133,"sys_id":"6740","cep":"90430-170","logradouro":"HELENASPEROTO","zona":"U","numeracao":"U U (1-3000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"15:14","dia":1},{"id":134,"sys_id":"1751","cep":"90430-170","logradouro":"TV HELENASPEROTO","zona":"U","numeracao":"U |","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"15:16","dia":1},{"id":135,"sys_id":"6739","cep":"90430-180","logradouro":"MARIANTE","zona":"U","numeracao":"U U (1-3000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"15:19","dia":1},{"id":136,"sys_id":"1752","cep":"90430-200","logradouro":"PCATIRADENTES","zona":"U","numeracao":"U |","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"15:21","dia":1},{"id":137,"sys_id":"6721","cep":"90430-200","logradouro":"TIRADENTES","zona":"U","numeracao":"U U (1-1000)","cluster":"07_moinhos","cluster_order":7,"hora_prevista":"15:23","dia":1},{"id":138,"sys_id":"7023","cep":"90510-001","logradouro":"VINTE QUATRO DE OUTUBRO","zona":"U","numeracao":"U U (1-780) |","cluster":"08_bela_vista","cluster_order":8,"hora_prevista":"15:26","dia":1},{"id":139,"sys_id":"1879","cep":"90510-010","logradouro":"FERNANDO GOMES","zona":"U","numeracao":"","cluster":"08_bela_vista","cluster_order":8,"hora_prevista":"15:28","dia":1},{"id":140,"sys_id":"6771","cep":"90510-010","logradouro":"FERNANDO GOMES","zona":"U","numeracao":"U U (1-3000)","cluster":"08_bela_vista","cluster_order":8,"hora_prevista":"15:31","dia":1},{"id":141,"sys_id":"1880","cep":"90510-030","logradouro":"JARDIM CRISTOFEL","zona":"U","numeracao":"","cluster":"08_bela_vista","cluster_order":8,"hora_prevista":"15:33","dia":1},{"id":142,"sys_id":"6774","cep":"90510-030","logradouro":"JARDIM CRISTOFEL","zona":"U","numeracao":"U U (1-500)","cluster":"08_bela_vista","cluster_order":8,"hora_prevista":"15:35","dia":1},{"id":143,"sys_id":"1881","cep":"90510-040","logradouro":"HILARIO RIBEIRO","zona":"U","numeracao":"","cluster":"08_bela_vista","cluster_order":8,"hora_prevista":"15:38","dia":1},{"id":144,"sys_id":"6770","cep":"90510-040","logradouro":"HILARIO RIBEIRO","zona":"U","numeracao":"U U (1-3000)","cluster":"08_bela_vista","cluster_order":8,"hora_prevista":"15:40","dia":1},{"id":145,"sys_id":"7114","cep":"90460-010","logradouro":"LUIZSO","zona":"U","numeracao":"U U (1-100)","cluster":"09_jd_botanico","cluster_order":9,"hora_prevista":"15:43","dia":1},{"id":146,"sys_id":"6730","cep":"90460-010","logradouro":"LUIZSO","zona":"U","numeracao":"","cluster":"09_jd_botanico","cluster_order":9,"hora_prevista":"15:45","dia":1},{"id":147,"sys_id":"1790","cep":"90460-010","logradouro":"LUIZSO","zona":"U","numeracao":"","cluster":"09_jd_botanico","cluster_order":9,"hora_prevista":"15:47","dia":1},{"id":148,"sys_id":"1812","cep":"90460-230","logradouro":"AV NEUSAG BRIZOLA","zona":"U","numeracao":"U (0-410), P (411-999999)","cluster":"09_jd_botanico","cluster_order":9,"hora_prevista":"15:50","dia":1},{"id":149,"sys_id":"6493","cep":"90460-230","logradouro":"NEUSAGOULART BRISOLA","zona":"U","numeracao":"U P (441-1000), U (1-440) |","cluster":"09_jd_botanico","cluster_order":9,"hora_prevista":"15:52","dia":1},{"id":150,"sys_id":"6731","cep":"90460-230","logradouro":"NEUSAGOULART BRISOLA","zona":"U","numeracao":"U U (1-1000)","cluster":"09_jd_botanico","cluster_order":9,"hora_prevista":"15:55","dia":1},{"id":151,"sys_id":"6720","cep":"90410-001","logradouro":"PROTASIO ALVES","zona":"U","numeracao":"U U (1-1400)","cluster":"10_cristo","cluster_order":10,"hora_prevista":"15:57","dia":1},{"id":152,"sys_id":"1982","cep":"90570-030","logradouro":"POTY MEDEIROS","zona":"U","numeracao":"","cluster":"10_cristo","cluster_order":10,"hora_prevista":"15:59","dia":1},{"id":153,"sys_id":"6756","cep":"90570-030","logradouro":"POTY MEDEIROS","zona":"U","numeracao":"U U (1-2000) |","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:02","dia":1},{"id":154,"sys_id":"1983","cep":"90570-050","logradouro":"DINARTE RIBEIRO","zona":"U","numeracao":"","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:04","dia":1},{"id":155,"sys_id":"6763","cep":"90570-050","logradouro":"DINARTE RIBEIRO","zona":"U","numeracao":"U U (1-3000)","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:07","dia":1},{"id":156,"sys_id":"1984","cep":"90570-060","logradouro":"LUCIANA DE ABREU","zona":"U","numeracao":"","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:09","dia":1},{"id":157,"sys_id":"6769","cep":"90570-060","logradouro":"LUCIANA DE ABREU","zona":"U","numeracao":"U U (1-3000)","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:11","dia":1},{"id":158,"sys_id":"1985","cep":"90570-070","logradouro":"OLAVO BARRETO VIANA","zona":"U","numeracao":"U |","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:14","dia":1},{"id":159,"sys_id":"6761","cep":"90570-070","logradouro":"OLAVO BARRETO VIANA","zona":"U","numeracao":"U U (1-3000)","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:16","dia":1},{"id":160,"sys_id":"6762","cep":"90570-080","logradouro":"CHAGAS","zona":"U","numeracao":"U U (1-3000)","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:19","dia":1},{"id":161,"sys_id":"1986","cep":"90570-080","logradouro":"PE CHAGAS","zona":"U","numeracao":"","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:21","dia":1},{"id":162,"sys_id":"1987","cep":"90570-090","logradouro":"BRDE STOANGELO","zona":"U","numeracao":"","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:23","dia":1},{"id":163,"sys_id":"6764","cep":"90570-099","logradouro":"SANTOANGELO","zona":"U","numeracao":"U U (1-2000)","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:26","dia":1},{"id":164,"sys_id":"1989","cep":"90570-100","logradouro":"CANDIDO","zona":"B","numeracao":"B OLIVEIRA U |","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:28","dia":1},{"id":165,"sys_id":"1988","cep":"90570-100","logradouro":"CANDIDO","zona":"B","numeracao":"B DE OLIVEIRA U","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:31","dia":1},{"id":166,"sys_id":"6767","cep":"90570-100","logradouro":"CANDIDO BATISTA OLIVEIRA","zona":"U","numeracao":"U U (1-2000)","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:33","dia":1},{"id":167,"sys_id":"1990","cep":"90570-110","logradouro":"ALVARO N PEREIRA","zona":"U","numeracao":"","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:35","dia":1},{"id":168,"sys_id":"6766","cep":"90570-110","logradouro":"ALVARO NUNES PEREIRA","zona":"U","numeracao":"U U (1-3000)","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:38","dia":1},{"id":169,"sys_id":"1991","cep":"90570-120","logradouro":"ENG SALDANHA","zona":"B","numeracao":"B |","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:40","dia":1},{"id":170,"sys_id":"6912","cep":"90570-120","logradouro":"ENGENHEIRO SALDANHA","zona":"B","numeracao":"B B (1-1800)","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:43","dia":1},{"id":171,"sys_id":"1992","cep":"90570-130","logradouro":"JOAQUIM C SILVA","zona":"U","numeracao":"U |","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:45","dia":1},{"id":172,"sys_id":"6765","cep":"90570-130","logradouro":"JOAQUIM CAETANO SILVA","zona":"U","numeracao":"U U (1-3000)","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:47","dia":1},{"id":173,"sys_id":"1994","cep":"90570-140","logradouro":"MQDOHERVAL","zona":"U","numeracao":"","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:50","dia":1},{"id":174,"sys_id":"6768","cep":"90570-150","logradouro":"SANTO INACIO","zona":"U","numeracao":"U U (1-3000) |","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:52","dia":1},{"id":175,"sys_id":"1995","cep":"90570-150","logradouro":"STO INACIO","zona":"U","numeracao":"","cluster":"10_cristo","cluster_order":10,"hora_prevista":"16:55","dia":1},{"id":176,"sys_id":"2007","cep":"90610-230","logradouro":"FRANCISCO OTAVIANO","zona":"U","numeracao":"","cluster":"11_norte","cluster_order":11,"hora_prevista":"—","dia":2},{"id":177,"sys_id":"6728","cep":"90610-230","logradouro":"FRANCISCO OTAVIANO","zona":"U","numeracao":"U U (1-2000)","cluster":"11_norte","cluster_order":11,"hora_prevista":"—","dia":2},{"id":178,"sys_id":"2008","cep":"90610-240","logradouro":"GEN PARANHOS","zona":"U","numeracao":"","cluster":"11_norte","cluster_order":11,"hora_prevista":"—","dia":2},{"id":179,"sys_id":"6726","cep":"90610-240","logradouro":"PARANHOS","zona":"U","numeracao":"U U (1-1000) |","cluster":"11_norte","cluster_order":11,"hora_prevista":"—","dia":2},{"id":180,"sys_id":"2011","cep":"90610-270","logradouro":"SILVASO","zona":"U","numeracao":"U U (1-999999)","cluster":"11_norte","cluster_order":11,"hora_prevista":"—","dia":2},{"id":181,"sys_id":"6722","cep":"90610-270","logradouro":"SILVASO","zona":"U","numeracao":"U U (1-999999)","cluster":"11_norte","cluster_order":11,"hora_prevista":"—","dia":2},{"id":182,"sys_id":"2038","cep":"90630-000","logradouro":"FELIPE DE OLIVEIRA","zona":"U","numeracao":"U (0-730), P (731-999999)","cluster":"11_norte","cluster_order":11,"hora_prevista":"—","dia":2},{"id":183,"sys_id":"2053","cep":"90630-160","logradouro":"ALCIDES CRUZ","zona":"U","numeracao":"","cluster":"11_norte","cluster_order":11,"hora_prevista":"—","dia":2},{"id":184,"sys_id":"6723","cep":"90630-160","logradouro":"ALCIDES CRUZ","zona":"U","numeracao":"U U (1-1000)","cluster":"11_norte","cluster_order":11,"hora_prevista":"—","dia":2},{"id":185,"sys_id":"2054","cep":"90630-170","logradouro":"JOAO GUIMARAES","zona":"U","numeracao":"U |","cluster":"11_norte","cluster_order":11,"hora_prevista":"—","dia":2},{"id":186,"sys_id":"6724","cep":"90630-170","logradouro":"JOAO GUIMARAES","zona":"U","numeracao":"U U (1-1500)","cluster":"11_norte","cluster_order":11,"hora_prevista":"—","dia":2},{"id":187,"sys_id":"2055","cep":"90630-180","logradouro":"SAO VICENTE","zona":"U","numeracao":"","cluster":"11_norte","cluster_order":11,"hora_prevista":"—","dia":2},{"id":188,"sys_id":"6725","cep":"90630-180","logradouro":"SAO VICENTE","zona":"U","numeracao":"U U (1-3000)","cluster":"11_norte","cluster_order":11,"hora_prevista":"—","dia":2},{"id":189,"sys_id":"6727","cep":"90630-180","logradouro":"SAO VICENTE","zona":"U","numeracao":"U U (1-3000)","cluster":"11_norte","cluster_order":11,"hora_prevista":"—","dia":2},{"id":190,"sys_id":"44","cep":"0","logradouro":"AV FARRAPOS","zona":"B","numeracao":"B (0-1928), F (1929-3570), M (3571-999999)","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":191,"sys_id":"38","cep":"0","logradouro":"CRISTOVAO COLOMBO","zona":"B","numeracao":"B (0-1650), | (1651-999999)","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":192,"sys_id":"43","cep":"0","logradouro":"DONA EUGENIA","zona":"U","numeracao":"U (0-1022), P (1023-999999)","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":193,"sys_id":"87","cep":"0","logradouro":"MARIANTE","zona":"U","numeracao":"","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":194,"sys_id":"92","cep":"0","logradouro":"MOSTARDEIRO","zona":"U","numeracao":"U (0-800), P (801-999999)","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":195,"sys_id":"112","cep":"0","logradouro":"RAMIRO BARCELOS","zona":"B","numeracao":"B (0-1400), D (1401-999999)","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":196,"sys_id":"118","cep":"0","logradouro":"SANTOS DUMONT","zona":"B","numeracao":"B (0-809), F (810-999999)","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":197,"sys_id":"119","cep":"0","logradouro":"SAO CARLOS","zona":"B","numeracao":"","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":198,"sys_id":"670","cep":"20","logradouro":"AC D PROTASIO ALVES","zona":"U","numeracao":"","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":199,"sys_id":"234","cep":"20","logradouro":"GAL CHAMPS ELISE","zona":"U","numeracao":"U |","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":200,"sys_id":"445","cep":"20","logradouro":"JOSE GUIMARAES","zona":"U","numeracao":"","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":201,"sys_id":"444","cep":"20","logradouro":"NAO INTIMAR","zona":"B","numeracao":"","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":202,"sys_id":"324","cep":"20","logradouro":"PEDRO SALGADO","zona":"U","numeracao":"","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":203,"sys_id":"315","cep":"20","logradouro":"PQ PAULO GAMA","zona":"B","numeracao":"","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":204,"sys_id":"354","cep":"20","logradouro":"QUINTA AVENIDA CENTER","zona":"U","numeracao":"","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":205,"sys_id":"342","cep":"20","logradouro":"RAMIRO SOUTO","zona":"B","numeracao":"","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":206,"sys_id":"344","cep":"20","logradouro":"REDENCAO","zona":"B","numeracao":"","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":207,"sys_id":"362","cep":"20","logradouro":"SCHOELER","zona":"U","numeracao":"","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":208,"sys_id":"130","cep":"7","logradouro":"DEABRIL","zona":"B","numeracao":"","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":209,"sys_id":"1164","cep":"90000-000","logradouro":"ALVES C PRADO","zona":"U","numeracao":"","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":210,"sys_id":"7020","cep":"90160-093","logradouro":"IPIRANGA","zona":"U","numeracao":"U U (1802-3600)","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":211,"sys_id":"7060","cep":"90250-869","logradouro":"TRES","zona":"B","numeracao":"B B (1-999999)","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":212,"sys_id":"7040","cep":"90640-002","logradouro":"VICENTE DAFONTOURA","zona":"U","numeracao":"U U (1691-2700)","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":213,"sys_id":"2066","cep":"90640-110","logradouro":"DONAALICE","zona":"U","numeracao":"U |","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":214,"sys_id":"6729","cep":"90640-110","logradouro":"DONAALICE","zona":"U","numeracao":"U U (1-2000)","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":215,"sys_id":"4446","cep":"91450-462","logradouro":"BC DAS PEDREIRAS","zona":"U","numeracao":"U |","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2},{"id":216,"sys_id":"4858","cep":"91570-120","logradouro":"RUAENG SALDANHA","zona":"B","numeracao":"","cluster":"12_outros","cluster_order":12,"hora_prevista":"—","dia":2}];
+
+const CLUSTER_META={
+  "01_centro":   {l:"Centro Histórico",        c:"#888780"},
+  "02_floresta": {l:"Floresta / Independência", c:"#1D9E75"},
+  "03_floresta_ind":{l:"Floresta Sul",          c:"#27B589"},
+  "04_farrapos": {l:"Av. Farrapos / Cristóvão", c:"#378ADD"},
+  "05_navegantes":{l:"Navegantes",              c:"#EF9F27"},
+  "06_petropolis":{l:"Petrópolis",              c:"#AFA9EC"},
+  "07_moinhos":  {l:"Moinhos / Auxiliadora",    c:"#5B8FE8"},
+  "08_bela_vista":{l:"Bela Vista",              c:"#639922"},
+  "09_jd_botanico":{l:"Jardim Botânico",        c:"#5DCAA5"},
+  "10_cristo":   {l:"Cristo Redentor",          c:"#D85A30"},
+  "11_norte":    {l:"Zona Norte",               c:"#D4537E"},
+  "12_outros":   {l:"Outros / verificar",       c:"#B4B2A9"}
+};
+
+// ═══════════════════════════════
+// ESTADO
+// ═══════════════════════════════
+let HOJE = toDateKey(new Date());
+let intimacoes = {}; // { firebaseKey: { nome, log_id, numero, processo, status, hora, cluster_order, hora_prev } }
+let logSelecionado = null;
+let bzFilter = 'todos';
+let fbOk = false;
+
+function toDateKey(d){ return d.toISOString().slice(0,10); }
+
+// ═══════════════════════════════
+// FIREBASE INIT
+// ═══════════════════════════════
+window._onFbReady = function(err){
+  if(err){ document.getElementById('lt').textContent='Modo offline (Firebase não configurado)'; setTimeout(hideLoad,1500); return; }
+  fbOk=true;
+  setSync(true);
+  const db=window._db, r=window._ref, ov=window._onValue;
+  ov(r(db,'intimacoes/'+HOJE), snap=>{
+    intimacoes={};
+    if(snap.val()) Object.assign(intimacoes, snap.val());
+    recalcTimes();
+    renderRota();
+    renderMoto();
+    updateMetrics();
+    hideLoad();
+  });
+};
+setTimeout(()=>{ if(!fbOk){ document.getElementById('lt').textContent='Modo offline'; setTimeout(hideLoad,1500); } },3500);
+
+function hideLoad(){
+  const e=document.getElementById('lov');
+  e.style.opacity='0';e.style.transition='opacity .3s';setTimeout(()=>e.style.display='none',320);
+}
+function setSync(ok){
+  const d=document.getElementById('sdot');
+  d.className='sync '+(ok?'on':'off');
+}
+
+async function fbSave(key,data){
+  if(!fbOk)return;
+  try{ await window._update(window._ref(window._db,'intimacoes/'+HOJE+'/'+key), data); }
+  catch(e){ console.warn(e); }
+}
+async function fbAdd(data){
+  if(!fbOk){ const k='local_'+Date.now(); intimacoes[k]=data; return k; }
+  const r=await window._push(window._ref(window._db,'intimacoes/'+HOJE), data);
+  return r.key;
+}
+async function fbRemove(key){
+  if(!fbOk){ delete intimacoes[key]; return; }
+  try{ await window._remove(window._ref(window._db,'intimacoes/'+HOJE+'/'+key)); }
+  catch(e){ console.warn(e); }
+}
+
+// ═══════════════════════════════
+// CALCULAR HORÁRIOS AUTOMATICAMENTE
+// ═══════════════════════════════
+function recalcTimes(){
+  const keys=Object.keys(intimacoes);
+  if(!keys.length) return;
+  // Ordenar por cluster_order, depois CEP
+  keys.sort((a,b)=>{
+    const ia=intimacoes[a], ib=intimacoes[b];
+    if(ia.cluster_order!==ib.cluster_order) return ia.cluster_order-ib.cluster_order;
+    return (ia.cep||'').localeCompare(ib.cep||'');
+  });
+  const START=9*60, LUNCH_S=12*60, LUNCH_E=13*60, END=17*60;
+  const USABLE=(END-START)-60;
+  const mpp=keys.length>0?USABLE/keys.length:6;
+  let cur=START;
+  keys.forEach(k=>{
+    if(cur>=LUNCH_S && cur<LUNCH_E) cur=LUNCH_E;
+    intimacoes[k].hora_prev=fmtMin(cur);
+    cur+=mpp;
+  });
+}
+function fmtMin(m){ const h=Math.floor(m/60), mn=Math.round(m%60); return String(h).padStart(2,'0')+':'+String(mn).padStart(2,'0'); }
+
+// ═══════════════════════════════
+// ADICIONAR INTIMAÇÃO (MODAL)
+// ═══════════════════════════════
+function abrirModal(){
+  document.getElementById('modal').style.display='flex';
+  document.getElementById('f-nome').focus();
+}
+function fecharModal(){
+  document.getElementById('modal').style.display='none';
+  document.getElementById('f-nome').value='';
+  document.getElementById('f-log').value='';
+  document.getElementById('f-num').value='';
+  document.getElementById('f-proc').value='';
+  document.getElementById('suggest').style.display='none';
+  document.getElementById('log-selecionado').style.display='none';
+  logSelecionado=null;
+}
+
+function buscarLog(q){
+  const ql=q.toLowerCase().trim();
+  document.getElementById('log-selecionado').style.display='none';
+  logSelecionado=null;
+  if(!ql){ document.getElementById('suggest').style.display='none'; return; }
+  const res=BASE.filter(r=>r.logradouro.toLowerCase().includes(ql)||r.cep.includes(ql)).slice(0,12);
+  if(!res.length){ document.getElementById('suggest').style.display='none'; return; }
+  const sug=document.getElementById('suggest');
+  sug.innerHTML=res.map(r=>`<div class="suggest-item" onclick="selecionarLog(${r.id})">
+    ${r.logradouro} <span class="suggest-zone">[${r.zona}] ${r.cep}</span>
+  </div>`).join('');
+  sug.style.display='block';
+}
+
+function selecionarLog(id){
+  const r=BASE.find(x=>x.id===id);
+  if(!r)return;
+  logSelecionado=r;
+  document.getElementById('f-log').value=r.logradouro;
+  document.getElementById('suggest').style.display='none';
+  document.getElementById('ls-log').textContent=r.logradouro;
+  document.getElementById('ls-info').textContent=`[${r.zona}] ${r.cep} — ${CLUSTER_META[r.cluster]?.l||r.cluster}`;
+  document.getElementById('log-selecionado').style.display='block';
+}
+
+async function adicionarIntimacao(){
+  const nome=document.getElementById('f-nome').value.trim();
+  const num=document.getElementById('f-num').value.trim();
+  const proc=document.getElementById('f-proc').value.trim();
+  if(!nome){ toast('⚠️ Informe o nome do intimado'); return; }
+  if(!logSelecionado){ toast('⚠️ Selecione um logradouro da lista'); return; }
+  const r=logSelecionado;
+  const data={
+    nome, numero:num, processo:proc,
+    log_id:r.id, logradouro:r.logradouro,
+    cep:r.cep, zona:r.zona,
+    cluster:r.cluster, cluster_order:r.cluster_order,
+    numeracao:r.numeracao,
+    status:'Pendente', hora:'', hora_prev:'',
+    criado:Date.now()
+  };
+  const key=await fbAdd(data);
+  if(!fbOk){ intimacoes[key]=data; recalcTimes(); renderRota(); renderMoto(); updateMetrics(); }
+  fecharModal();
+  toast('✅ Intimação adicionada à rota!');
+}
+
+// ═══════════════════════════════
+// MARCAR STATUS
+// ═══════════════════════════════
+async function marcar(key, status){
+  if(!intimacoes[key])return;
+  intimacoes[key].status=status;
+  intimacoes[key].hora=status!=='Pendente'?new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+  await fbSave(key,{status:intimacoes[key].status, hora:intimacoes[key].hora});
+  if(!fbOk){renderRota();renderMoto();updateMetrics();}
+  toast(status==='Entregue'?'✅ Entregue':status==='NE'?'❌ Não encontrado':'↩️ Revertido');
+}
+
+async function remover(key){
+  if(!confirm('Remover esta intimação da rota de hoje?'))return;
+  await fbRemove(key);
+  if(!fbOk){delete intimacoes[key];renderRota();renderMoto();updateMetrics();}
+  toast('Removida');
+}
+
+// ═══════════════════════════════
+// RENDER ROTA
+// ═══════════════════════════════
+function keys(){ return Object.keys(intimacoes); }
+function sorted(){
+  return keys().sort((a,b)=>{
+    const ia=intimacoes[a],ib=intimacoes[b];
+    if(ia.cluster_order!==ib.cluster_order)return ia.cluster_order-ib.cluster_order;
+    return (ia.cep||'').localeCompare(ib.cep||'');
+  });
+}
+
+function renderRota(){
+  const sk=sorted();
+  const empty=document.getElementById('rota-empty');
+  const list=document.getElementById('rota-list');
+  if(!sk.length){ empty.style.display='block'; list.style.display='none'; return; }
+  empty.style.display='none'; list.style.display='block';
+
+  // Group by cluster
+  const clusters={};
+  sk.forEach(k=>{
+    const it=intimacoes[k];
+    if(!clusters[it.cluster]) clusters[it.cluster]=[];
+    clusters[it.cluster].push(k);
+  });
+
+  list.innerHTML=Object.keys(clusters).sort((a,b)=>{
+    return (intimacoes[clusters[a][0]].cluster_order)-(intimacoes[clusters[b][0]].cluster_order);
+  }).map(cl=>{
+    const meta=CLUSTER_META[cl]||{l:cl,c:'#888'};
+    const ckeys=clusters[cl];
+    const rows=ckeys.map((k,i)=>{
+      const it=intimacoes[k];
+      const st=it.status||'Pendente';
+      const nc=it.zona==='B'?'nb':'nu';
+      const n=sorted().indexOf(k)+1;
+      const btns=st==='Pendente'
+        ?`<button class="btn bok2" onclick="marcar('${k}','Entregue')">OK</button><button class="btn bne2" onclick="marcar('${k}','NE')">N/E</button><button class="btn" style="font-size:10px;color:var(--t3)" onclick="remover('${k}')">✕</button>`
+        :`<button class="btn bun" onclick="marcar('${k}','Pendente')">Desfazer</button>`;
+      const bdg=st==='Entregue'?'<span class="bdg bok">Entregue</span>':st==='NE'?'<span class="bdg bne">N/E</span>':'<span class="bdg bpe">Pendente</span>';
+      return `<div class="sr">
+        <div class="sn ${nc}">${n}</div>
+        <div class="si">
+          <div class="sl">${it.nome}</div>
+          <div class="sm">${it.logradouro}${it.numero?', '+it.numero:''} — ${it.cep}${it.numeracao?' ('+it.numeracao.slice(0,30)+')':''}</div>
+        </div>
+        <div class="sh">${it.hora||it.hora_prev||'—'}</div>
+        ${bdg}
+        <div class="sa">${btns}</div>
+      </div>`;
+    }).join('');
+    return `<div class="cl"><div class="clh" onclick="this.closest('.cl').classList.toggle('col')">
+      <div class="cld" style="background:${meta.c}"></div>
+      <span class="cln">${meta.l}</span>
+      <span class="clc">${ckeys.length} paradas</span>
+      <span class="clv">▼</span>
+    </div><div class="clb">${rows}</div></div>`;
+  }).join('');
+}
+
+function renderMoto(){
+  const sk=sorted();
+  document.getElementById('mhdr-data').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
+  const ok=sk.filter(k=>intimacoes[k].status==='Entregue').length;
+  const ne=sk.filter(k=>intimacoes[k].status==='NE').length;
+  const pe=sk.filter(k=>intimacoes[k].status==='Pendente').length;
+  document.getElementById('mhdr-prog').textContent=sk.length?`${ok} entregues · ${ne} N/E · ${pe} pendentes`:'Nenhuma intimação';
+  const pct=sk.length?Math.round((ok+ne)/sk.length*100):0;
+  document.getElementById('mbar').style.width=pct+'%';
+  const body=document.getElementById('mbody');
+  if(!sk.length){ body.innerHTML='<div style="padding:20px;text-align:center;color:var(--t3);font-size:13px">Nenhuma intimação para hoje</div>'; return; }
+  body.innerHTML=sk.map((k,i)=>{
+    const it=intimacoes[k];
+    const st=it.status||'Pendente';
+    const zc=it.zona==='B'?'background:#e1f5ee;color:#085041':'background:#e6f1fb;color:#0c447c';
+    const btns=st==='Pendente'
+      ?`<button class="btn bok2" onclick="marcar('${k}','Entregue')">OK</button><button class="btn bne2" onclick="marcar('${k}','NE')">N/E</button>`
+      :(st==='Entregue'?'<span class="bdg bok">✓</span>':'<span class="bdg bne">N/E</span>');
+    return `<div class="mi">
+      <div class="mz" style="${zc}">${it.zona||'?'}</div>
+      <div class="minfo">
+        <div class="mn">${it.nome}</div>
+        <div class="mc2">${it.logradouro}${it.numero?', '+it.numero:''}</div>
+      </div>
+      <div style="display:flex;gap:4px;flex-shrink:0">${btns}</div>
+    </div>`;
+  }).join('');
+}
+
+function updateMetrics(){
+  const sk=sorted();
+  const ok=sk.filter(k=>intimacoes[k].status==='Entregue').length;
+  const ne=sk.filter(k=>intimacoes[k].status==='NE').length;
+  const pe=sk.filter(k=>intimacoes[k].status==='Pendente').length;
+  const total=sk.length;
+  const done=ok+ne;
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('m-hoje').textContent=total;
+  document.getElementById('m-ok').textContent=ok;
+  document.getElementById('m-ne').textContent=ne;
+  document.getElementById('m-pe').textContent=pe;
+  document.getElementById('m-pct').textContent=pct+'%';
+  document.getElementById('pb').style.width=pct+'%';
+  document.getElementById('prog-lbl').textContent=done+' de '+total;
+  document.getElementById('hbadge').textContent=done+'/'+total;
+}
+
+// ═══════════════════════════════
+// BASE TABLE
+// ═══════════════════════════════
+function renderBase(data){
+  const tb=document.getElementById('base-tbody');
+  tb.innerHTML=data.map(r=>`<tr style="border-bottom:1px solid var(--br)">
+    <td style="padding:6px 8px;font-weight:500;font-size:12px">${r.logradouro}</td>
+    <td style="padding:6px 8px;font-family:var(--mono);font-size:11px;color:var(--t2)">${r.cep}</td>
+    <td style="padding:6px 8px;text-align:center"><span class="bdg ${r.zona==='B'?'bok':'bdg'}" style="${r.zona==='U'?'background:var(--bp);color:var(--bt)':''}">${r.zona}</span></td>
+    <td style="padding:6px 8px;font-size:11px;color:var(--t3)">${r.numeracao||'—'}</td>
+    <td style="padding:6px 8px;text-align:center;font-size:11px;color:var(--t3)">${CLUSTER_META[r.cluster]?.l?.split('/')[0]?.trim()||r.cluster}</td>
+  </tr>`).join('');
+  document.getElementById('base-count').textContent=`${data.length} logradouros`;
+}
+
+function filtrarBase(q){
+  const ql=q.toLowerCase();
+  const filtered=BASE.filter(r=>{
+    if(bzFilter!=='todos'&&r.zona!==bzFilter)return false;
+    return !ql||r.logradouro.toLowerCase().includes(ql)||r.cep.includes(ql);
+  });
+  renderBase(filtered);
+}
+function setBZ(v,btn){
+  bzFilter=v;
+  document.querySelectorAll('[data-bz]').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  filtrarBase(document.querySelector('.fi')?.value||'');
+}
+
+// ═══════════════════════════════
+// EXPORTAR
+// ═══════════════════════════════
+function exportCSV(){
+  const sk=sorted();
+  const hdr='Ordem,Nome,Logradouro,Numero,CEP,Zona,Processo,Hora_Prevista,Status,Hora_Registro';
+  const rows=sk.map((k,i)=>{const it=intimacoes[k];return `${i+1},"${it.nome}","${it.logradouro}","${it.numero||''}","${it.cep}","${it.zona}","${it.processo||''}","${it.hora_prev||''}","${it.status}","${it.hora||''}"`}).join('\n');
+  const blob=new Blob(['\uFEFF'+hdr+'\n'+rows],{type:'text/csv;charset=utf-8;'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='intimacoes_'+HOJE+'.csv';
+  a.click();
+  toast('📥 CSV baixado!');
+}
+function gerarRel(){
+  const sk=sorted();
+  const ok=sk.filter(k=>intimacoes[k].status==='Entregue');
+  const ne=sk.filter(k=>intimacoes[k].status==='NE');
+  const pe=sk.filter(k=>intimacoes[k].status==='Pendente');
+  const hoje=new Date().toLocaleDateString('pt-BR',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  let t=`RELATÓRIO DE INTIMAÇÕES\n2º Tabelionato de Protestos\nData: ${hoje}\n${'─'.repeat(40)}\n\n`;
+  t+=`RESUMO\nTotal: ${sk.length} | Entregues: ${ok.length} | N/E: ${ne.length} | Pendentes: ${pe.length}\nTaxa: ${sk.length?Math.round((ok.length+ne.length)/sk.length*100):0}%\n\n`;
+  if(ne.length){t+=`NÃO ENCONTRADOS (${ne.length})\n${'─'.repeat(30)}\n`;ne.forEach((k,i)=>{const it=intimacoes[k];t+=`  ${i+1}. ${it.nome} — ${it.logradouro}${it.numero?', '+it.numero:''}\n`;});t+='\n';}
+  if(pe.length){t+=`PENDENTES (${pe.length})\n${'─'.repeat(30)}\n`;pe.forEach((k,i)=>{const it=intimacoes[k];t+=`  ${i+1}. ${it.nome} — ${it.logradouro}${it.numero?', '+it.numero:''}\n`;});}
+  document.getElementById('rel-txt').textContent=t;
+  document.getElementById('rel-box').style.display='block';
+  document.getElementById('rel-box').scrollIntoView({behavior:'smooth'});
+}
+
+// ═══════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════
+function pg(p){
+  document.querySelectorAll('.pg').forEach(e=>e.classList.remove('on'));
+  document.querySelectorAll('.ntab').forEach(b=>b.classList.remove('on'));
+  document.getElementById('pg-'+p).classList.add('on');
+  const idx={rota:0,motoboy:1,logradouros:2,gps:3,export:4}[p];
+  document.querySelectorAll('.ntab')[idx].classList.add('on');
+  if(p==='motoboy')renderMoto();
+  if(p==='logradouros')renderBase(BASE);
+}
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.style.display='block';
+  clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2500);
+}
+setInterval(()=>{
+  document.getElementById('mclock').textContent=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+},1000);
+// Data hoje
+(()=>{
+  const d=new Date();
+  document.getElementById('data-hoje').textContent=d.toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'});
+  const dias=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+  document.getElementById('dia-semana').textContent=dias[d.getDay()];
+})();
+// Fechar suggest ao clicar fora
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#suggest')&&!e.target.matches('#f-log'))
+    document.getElementById('suggest').style.display='none';
+});
+</script>
+</body>
+</html>
